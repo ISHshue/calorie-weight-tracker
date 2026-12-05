@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head> <!-- 設定網頁的標題、編碼、檢視大小 -->
+        <meta charset="UTF-8"> <!-- 設定網頁的編碼 -->
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- 設定網頁的檢視大小 -->
+        <title>The impact of daily diet and exercise on weight</title> <!-- 設定網頁的標題 -->
+        <style> /* 設定網頁的樣式 */
+             .landing-screen { /* 設定 landing-screen 的樣式 */
+            height: 100vh; /* 設定高度為 100vh */
+            width: 100%; /* 設定寬度為 100% */
+            background-color: #4CAF50;
+            display: flex; /* 設定為 flex */
+            justify-content: center; /* 設定水平置中 */
+            align-items: center; /* 設定垂直置中 */
+            color: white;
+            font-size: 3em;
+            text-align: center;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+            body, html { /* 設定 body 和 html 的樣式 */
+            min-height: 100vh;
+            overflow-x: hidden; /* 設定水平滾動條不顯示 */
+        }
+        .container { /* 設定 container 的樣式 */
+            min-height: 100vh;
+            width: 100%;
+            padding: 2em;
+            font-size: 1em;
+            box-sizing: border-box; /* 設定 padding 不會增加寬度 */
+            flex-direction: column;   /* 設定為 column */
+            align-items: center;
+        }
+        h1 { /* 設定 h1 的樣式 */
+                text-align: center;
+                color: #4CAF50;
+                margin-top: 0;
+                z-index: 2;
+                position: relative;
+                font-size: 2em;
+        }
+        form { /* 設定 form 的樣式 */
+            display: flex;
+            flex-direction: column;
+        }
+        label {    /* 設定 label 的樣式 */
+            margin-top: 10px;
+        }
+        input, select, button { /* 設定 input, select, button 的樣式 */
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 10px;
+        }
+        button { /* 設定 button 的樣式 */
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        button:hover { /* 設定 button 的 hover 樣式 */
+            background-color: #45a049;
+        }
+        #result { /* 設定 result 的樣式 */
+            margin-top: 20px;
+            text-align: center !important;
+            font-size: 1.5em;              
+            font-weight: 700;            
+            color: #333;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+            letter-spacing: 0.5px; 
+            padding: 10px;        
+        }
+        #chartContainer {
+            margin-top: 20px;
+            width: 60%;        
+            min-height: 150px; 
+            height: auto;       
+        }
+        .suggestion, .reference {
+            text-align: left !important;
+        }
+        a {
+        color: blue;
+        text-decoration: none;
+        }
+        </style>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> <!-- 引入 Chart.js -->
+</head>
+<body>
+    <div class="landing-screen"> <!-- 設定 landing-screen 的樣式 -->
+        The impact of daily diet and exercise on weight
+    </div>
+    <div class="container"> <!-- 設定 container 的樣式 -->
+        <h1>The impact of daily diet and exercise on weight</h1>
+        <div class="form-row">
+        <form id="dataForm">
+            <label for="height">Height in cm:</label>
+            <input type="number" id="height" name="height" required><br>
+            <label for="weight">Weight in kg:</label>
+            <input type="number" id="weight" name="weight" required><br>
+            <label for="age">Age:</label>
+            <input type="number" id="age" name="age" required><br>
+            <label for="gender">Gender:</label>
+            <select id="gender" name="gender">
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+            </select><br>
+            <label for="activityLevel">Activity Level ( Days Exercise A Week ):</label>
+            <select id="activityLevel" name="activityLevel">
+                <option value="sedentary">Sedentary</option>
+                <option value="light">Light(1 to 3)</option>
+                <option value="moderate">Moderate(3 to 5)</option>
+                <option value="active">Active(6 to 7)</option>
+                <option value="very_active">Very active(Daily high-intensity exercise)</option>
+            </select><br>
+            <label for="dietType">Diet type:</label>
+            <select id="dietType" name="dietType">
+                <option value="vegetarian">Vegetarian</option>
+                <option value="meat">Meat</option>
+                <option value="lacto_ovo_vegetarian">Lacto ovo vegetarian</option>
+                <option value="balanced">Balanced</option>
+            </select><br>
+            <label for="goal">Goal:</label>
+            <select id="goal" name="goal">
+                <option value="gain_weight">Gain weight</option>
+                <option value="lose_fat">Lose fat</option>
+            </select><br>
+            <label for="dailyCalories">Daily Calories:</label>
+            &nbsp;<input type="number" id="dailyCalories" name="dailyCalories" required><br>
+            &nbsp;<label for="After-days">After days:</label>
+            &nbsp;<input type="number" id="After-days" name="Afterdays" required><br>
+            <button type="submit">Submit</button> <!-- 設定 button 的樣式 -->
+        </form>
+        </div>
+        <h2 style="text-align: center; color: #4CAF50; margin-top: 40px;">USDA Food Calorie Lookup</h2>
+        <div style="text-align: center;">
+            <input type="text" id="foodQuery" placeholder="Enter food name (e.g., Apple)" style="width: 250px; padding: 10px;">
+            <button type="button" onclick="lookupFoodCalorie()" style="margin-top: 10px; background-color: #00bcd4;">Search Food</button>
+            <br>
+            <select id="foodSelect" style="margin-top: 10px; padding: 8px; display: none;">
+                <option value="">choose food from the list</option>
+            </select>
+            <button type="button" id="chooseFoodBtn" onclick="confirmFoodSelection()" style="margin-top: 10px; padding: 8px; display: none;">
+                Choose
+            </button>
+            <div id="foodResult" style="margin-top: 10px; font-weight: bold; color: #333;"></div>
+            <h3 style="text-align:center; margin-top: 30px;">Food Search History</h3>
+            <table style="margin: 0 auto; border-collapse: collapse; min-width: 60%;">
+                <thead>
+                    <tr>
+                        <th style="border:1px solid #ccc; padding:5px;">#</th>
+                        <th style="border:1px solid #ccc; padding:5px;">Keyword</th>
+                        <th style="border:1px solid #ccc; padding:5px;">Food Name</th>
+                        <th style="border:1px solid #ccc; padding:5px;">kcal / 100g</th>
+                    </tr>
+                </thead>
+                <tbody id="foodHistoryBody">
+                    <!-- 這裡由 JS 動態填入 -->
+                </tbody>
+            </table>
+        </div>
+        <div id="result"></div>
+        <div id="chartContainer">
+            <canvas id="resultChart"></canvas>
+        </div>
+
+        <h3 style="text-align:center; margin-top: 40px;">Body Data Survey History</h3>
+        <table style="margin: 0 auto; border-collapse: collapse; min-width: 80%;">
+            <thead>
+                <tr>
+                    <th style="border:1px solid #ccc; padding:5px;">#</th>
+                    <th style="border:1px solid #ccc; padding:5px;">H(cm)</th>
+                    <th style="border:1px solid #ccc; padding:5px;">W(kg)</th>
+                    <th style="border:1px solid #ccc; padding:5px;">Age</th>
+                    <th style="border:1px solid #ccc; padding:5px;">Gender</th>
+                    <th style="border:1px solid #ccc; padding:5px;">Activity</th>
+                    <th style="border:1px solid #ccc; padding:5px;">Goal</th>
+                    <th style="border:1px solid #ccc; padding:5px;">Daily Cal</th>
+                    <th style="border:1px solid #ccc; padding:5px;">Predicted W</th>
+                    <th style="border:1px solid #ccc; padding:5px;">BMR</th>
+                    <th style="border:1px solid #ccc; padding:5px;">TDEE</th>
+                </tr>
+            </thead>
+            <tbody id="surveyHistoryBody">
+                <!-- JS 動態填 -->
+            </tbody>
+        </table>
+    </div>
+    <div class="reference">
+    <h3>References</h3>
+        <ol>
+            <li>
+                衛生福利部國民健康署（HPA） — 
+                <a href="https://www.hpa.gov.tw/Pages/Detail.aspx?nodeid=544&pid=728" target="_blank" rel="noopener noreferrer">
+                    每日飲食建議量
+                </a>
+            </li>
+            <li>
+                Lopes, T. S., Luiz, R. R., Hoffman, D. J., Ferriolli, E., Pfrimer, K., Moura, A. S., Sichieri, R., &amp; Pereira, R. A. (2016). 
+                Misreport of energy intake assessed with food records and 24-h recalls compared with total energy expenditure estimated with DLW. 
+                <em>European Journal of Clinical Nutrition</em>. 
+                <a href="https://www.nature.com/articles/ejcn201685" target="_blank" rel="noopener noreferrer">
+                    https://www.nature.com/articles/ejcn201685
+                </a>
+            </li>
+            <li>
+                Anjos, L. A., Wahrlich, V., &amp; Vasconcellos, M. T. L. 
+                BMR in a Brazilian adult probability sample: the Nutrition, Physical Activity and Health Survey. 
+                <em>Public Health Nutrition</em>. 
+                <a href="https://www.webofscience.com/wos/woscc/full-record/WOS:000346402200018" target="_blank" rel="noopener noreferrer">
+                    https://www.webofscience.com/wos/woscc/full-record/WOS:000346402200018
+                </a>
+            </li>
+            <li>
+                美國農業部（USDA） — FoodData Central（API）<br>
+                <a href="https://fdc.nal.usda.gov/food-search?type=Foundation" target="_blank" rel="noopener noreferrer">
+                    https://fdc.nal.usda.gov/food-search?type=Foundation
+                </a>
+            </li>
+        </ol>
+    </div>
+
+    <script>
+        // 紀錄本次查詢過的食物
+        const foodHistory = [];
+        // 紀錄每次身體數據輸入與結果
+        const surveyHistory = [];
+        // 儲存這次查詢回來的多筆食物結果
+        let lastFoodSearchItems = [];
+        // 儲存查詢的key word（history 用）
+        let lastFoodSearchKeyword = '';
+        //USDA API 查詢函數
+        async function lookupFoodCalorie() {
+            const foodName = document.getElementById('foodQuery').value.trim();
+            const foodResultDiv = document.getElementById('foodResult');
+            const foodSelect = document.getElementById('foodSelect');
+            const chooseFoodBtn = document.getElementById('chooseFoodBtn'); // ✅ 新增
+
+            if (!foodName) {
+                foodResultDiv.innerHTML = '<span style="color: orange;">Please enter a food name.</span>';
+                foodSelect.style.display = 'none';
+                chooseFoodBtn.style.display = 'none';   // ✅ 沒輸入就隱藏
+                return;
+            }
+
+            // ✅ 記住這次查詢的關鍵字
+            lastFoodSearchKeyword = foodName;
+
+            foodResultDiv.innerHTML = 'Searching...';
+            foodSelect.style.display = 'none';
+            chooseFoodBtn.style.display = 'none';       // 重新搜尋先關掉按鈕
+            foodSelect.innerHTML = '<option value="">請從搜尋結果中選擇食物</option>';
+            lastFoodSearchItems = [];
+
+            const response = await fetch('/search_food', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ foodName: foodName })
+            });
+
+            const result = await response.json();
+
+            if (result.error) {
+                foodResultDiv.innerHTML = `<span style="color: red;">Error: ${result.error}</span>`;
+                return;
+            }
+
+            if (!result.items || result.items.length === 0) {
+                foodResultDiv.innerHTML = 'No data found.';
+                return;
+            }
+
+            // 把結果存起來，並填入下拉選單
+            lastFoodSearchItems = result.items;
+            result.items.forEach((item, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${item.description} (${item.calories_kcal} kcal / ${item.unit})`;
+                foodSelect.appendChild(option);
+            });
+
+            foodSelect.style.display = 'inline-block';
+            chooseFoodBtn.style.display = 'inline-block';  // ✅ 有結果時顯示 Choose 按鈕
+            foodResultDiv.innerHTML = 'choose food from the list, then click "Choose".';
+        }
+
+
+        //選擇時更新顯示
+        function handleFoodSelection() {
+            const foodSelect = document.getElementById('foodSelect');
+            const foodResultDiv = document.getElementById('foodResult');
+            const idx = foodSelect.value;
+
+            if (idx === '') {
+                foodResultDiv.innerHTML = '';
+                return;
+            }
+
+            const item = lastFoodSearchItems[idx];
+            foodResultDiv.innerHTML = `
+                <strong>Selected food:</strong><br>
+                Food: ${item.description}<br>
+                Energy: ${item.calories_kcal} kcal per ${item.unit}
+            `;
+        }
+
+        //  使用者按下 Choose 時，把這次選擇加入 Food Search History
+        function confirmFoodSelection() {
+            const foodSelect = document.getElementById('foodSelect');
+            const foodResultDiv = document.getElementById('foodResult');
+            const idx = foodSelect.value;
+
+            if (idx === '') {
+                foodResultDiv.innerHTML = '<span style="color: orange;">請先從下拉選單選擇食物。</span>';
+                return;
+            }
+
+            const item = lastFoodSearchItems[idx];
+
+            // 加入歷史紀錄
+            foodHistory.push({
+                query: lastFoodSearchKeyword,
+                description: item.description,
+                calories_kcal: item.calories_kcal
+            });
+            renderFoodHistory();
+
+            // 順便顯示已加入提示
+            foodResultDiv.innerHTML = `
+                <strong>Selected food:</strong><br>
+                Food: ${item.description}<br>
+                Energy: ${item.calories_kcal} kcal per ${item.unit}
+                <br><span style="color: green;">success add food to Search History.</span>
+            `;
+
+        }
+
+        // 把 foodHistory 顯示在表格裡
+        function renderFoodHistory() {
+            const tbody = document.getElementById('foodHistoryBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            foodHistory.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="border:1px solid #ccc; padding:5px;">${index + 1}</td>
+                    <td style="border:1px solid #ccc; padding:5px;">${item.query}</td>
+                    <td style="border:1px solid #ccc; padding:5px;">${item.description}</td>
+                    <td style="border:1px solid #ccc; padding:5px;">${item.calories_kcal}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        function renderSurveyHistory() {
+            const tbody = document.getElementById('surveyHistoryBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            surveyHistory.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                const inp = item.inputs;
+                const out = item.outputs;
+                tr.innerHTML = `
+                    <td style="border:1px solid #ccc; padding:5px;">${index + 1}</td>
+                    <td style="border:1px solid #ccc; padding:5px;">${inp.height}</td>
+                    <td style="border:1px solid #ccc; padding:5px;">${inp.weight}</td>
+                    <td style="border:1px solid #ccc; padding:5px;">${inp.age}</td>
+                    <td style="border:1px solid #ccc; padding:5px;">${inp.gender}</td>
+                    <td style="border:1px solid #ccc; padding:5px;">${inp.activityLevel}</td>
+                    <td style="border:1px solid #ccc; padding:5px;">${inp.goal}</td>
+                    <td style="border:1px solid #ccc; padding:5px;">${inp.dailyCalories}</td>
+                    <td style="border:1px solid #ccc; padding:5px;">${out.predictedWeight}</td>
+                    <td style="border:1px solid #ccc; padding:5px;">${out.BMR}</td>
+                    <td style="border:1px solid #ccc; padding:5px;">${out.TDEE}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        document.getElementById('dataForm').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const formData = new FormData(event.target);
+            const data = Object.fromEntries(formData.entries());
+            const response = await fetch('/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+            document.getElementById('result').innerHTML = `
+                <div class="suggestion">Suggestion: ${result.suggestion}</div>
+            `;
+            // ✅ 新增：把這次輸入與輸出紀錄下來
+            const inputSummary = {
+                height: data.height,
+                weight: data.weight,
+                age: data.age,
+                gender: data.gender,
+                activityLevel: data.activityLevel,
+                dietType: data.dietType,
+                goal: data.goal,
+                dailyCalories: data.dailyCalories,
+                afterDays: data.Afterdays
+            };
+
+            surveyHistory.push({
+                inputs: inputSummary,
+                outputs: {
+                    predictedWeight: result.predictedWeight,
+                    suggestion: result.suggestion,
+                    BMR: result.BMR,
+                    TDEE: result.TDEE
+                }
+            });
+
+            renderSurveyHistory();
+
+            // 營養標示圖表
+            const ctx = document.getElementById('resultChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(result.calorieData),
+                    datasets: [{
+                        label: 'Amounts',
+                        data: Object.values(result.calorieData),  // 從後端獲取的份數數據
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.2)',
+                            'rgba(54, 162, 235, 0.2)',
+                            'rgba(255, 206, 86, 0.2)',
+                            'rgba(75, 192, 192, 0.2)',
+                            'rgba(153, 102, 255, 0.2)',
+                            'rgba(255, 159, 64, 0.2)'
+                        ],
+                        borderColor: [
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(255, 206, 86, 1)',
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(153, 102, 255, 1)',
+                            'rgba(255, 159, 64, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: 'black'  // 設置 y 軸標籤顏色
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: 'black'  // 設置 x 軸標籤顏色
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: 'black'  // 設置圖例標籤顏色
+                            }
+                        }
+                    }
+                }
+            });
+        });
+            document.getElementById('foodSelect').addEventListener('change', handleFoodSelection);
+    </script>
+</body>
+</html>
