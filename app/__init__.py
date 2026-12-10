@@ -1,1 +1,1 @@
-"""Calorie & Weight Tracker — FastAPI backend package."""
+"""Calorie and weight tracking backend package."""
