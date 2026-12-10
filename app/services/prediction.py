@@ -1,14 +1,4 @@
-"""Body energy balance modeling: BMR/TDEE, dynamic daily simulation, and residual calibration.
-
-Key improvements over v1 (graduation project baseline):
-1. Fixes the v1 Afterdays^2 multiplication bug and uses real TDEE instead of hardcoded diet calories.
-2. Fixes the v1 BMI [24.9, 25.0) gap that misclassified borderline normal weights as obese.
-3. Replaces single-step linear extrapolation with day-by-day dynamic metabolic simulation
-   (recomputing BMR/TDEE daily plus adaptive thermogenesis as weight changes).
-4. Adds personalized residual calibration from historical body-weight logs using
-   weighted residual estimation with L2/Empirical-Bayes shrinkage to handle water-weight noise
-   and dietary misreporting (cf. Lopes et al., 2016, EJCN).
-"""
+"""Energy balance modeling: BMR/TDEE, dynamic daily simulation, and residual bias calibration."""
 
 from __future__ import annotations
 

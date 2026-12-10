@@ -9,7 +9,7 @@ def test_health_and_dashboard_render(client):
 
     html = client.get("/")
     assert html.status_code == 200
-    assert "Calorie & Weight Analytics Engine" in html.text
+    assert "Calorie &amp; Weight Tracker" in html.text
 
 
 def test_predict_validation_rejects_invalid_inputs(client):

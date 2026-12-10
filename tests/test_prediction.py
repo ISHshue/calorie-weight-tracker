@@ -31,7 +31,7 @@ def test_bmr_and_tdee_formulas():
     [
         (17.2, "underweight"),
         (18.5, "normal"),
-        (24.95, "normal"),  # regression test for v1 [24.9, 25.0) bug!
+        (24.95, "normal"),  # boundary check for [24.9, 25.0)
         (25.0, "overweight"),
         (29.95, "overweight"),
         (30.0, "obese"),
@@ -43,7 +43,7 @@ def test_bmi_classification_no_boundary_gaps(bmi_val, expected_cat):
 
 
 def test_static_linear_is_strictly_linear_in_days():
-    """Regression test: v1 accidentally squared Afterdays."""
+    """Static linear baseline should scale linearly with forecast horizon."""
     tdee = 2400.0
     intake = 1900.0  # -500 kcal/day deficit
     traj = predict_static_linear(weight_kg=80.0, tdee_initial=tdee, daily_calories=intake, after_days=30)

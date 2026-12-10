@@ -1,4 +1,4 @@
-// Safe DOM utilities & interactive dashboard logic (zero innerHTML XSS, clean Chart.js lifecycle)
+// Dashboard UI logic and REST API bindings
 
 let trajectoryChart = null;
 let foodGroupChart = null;
@@ -90,7 +90,7 @@ function renderPredictionResult(data) {
 
   setBanner("predictBanner", `${data.suggestion} | Calibration: ${cal.interpretation}`, "ok");
 
-  // Trajectory comparison chart (destroy previous instance to avoid Chart.js canvas reuse bug!)
+  // Destroy previous chart instance before redrawing
   const labels = data.trajectory.map((pt) => `Day ${pt.day}`);
   const datasets = [
     {

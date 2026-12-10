@@ -1,16 +1,10 @@
-"""Reproducible quantitative benchmark suite for NTUST CSIE portfolio report.
+"""Benchmark suite for weight prediction models, LP meal planning, and cache latency.
 
-Runs three experiments and exports publication-ready charts to docs/figures/:
-  1. Weight Prediction Accuracy Benchmark:
-     Static Linear vs. Dynamic Daily vs. Calibrated Dynamic across 40 synthetic user
-     profiles over 30/90/180-day horizons under realistic scale noise (sigma=0.25 kg)
-     and energy-intake misreporting (Lopes et al., 2016: +15% under-reporting).
-  2. Meal Optimization Benchmark:
-     SciPy HiGHS Linear Programming vs. Greedy Heuristic across 60 random profiles
-     (calorie error %, protein target satisfaction rate, solve latency ms).
-  3. Two-Tier Cache System Performance Benchmark:
-     Simulated External USDA API latency (180-320 ms) vs. L2 SQLite Hit vs. L1 RAM Hit
-     measuring P50 / P95 latency and throughput.
+Exports benchmark plots to docs/figures/ and metrics to experiments/benchmark_summary.json:
+  1. Weight prediction accuracy across 40 synthetic user profiles (30/90/180-day horizons)
+     under scale noise (sigma=0.25 kg) and 10-20% calorie under-reporting (Lopes et al., 2016).
+  2. Meal planning optimization: Two-Stage LP (SciPy HiGHS) vs. Greedy heuristic across 60 trials.
+  3. Two-tier cache latency: cold external API round-trip vs. L2 SQLite hit vs. L1 memory hit.
 """
 
 from __future__ import annotations
