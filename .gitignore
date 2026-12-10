@@ -1,11 +1,16 @@
 # Environment variables
 .env
 
+# Local SQLite database
+*.db
+*.sqlite3
+
 # Python
 __pycache__/
 *.py[cod]
 *$py.class
 *.egg-info/
+.pytest_cache/
 .venv/
 venv/
 env/

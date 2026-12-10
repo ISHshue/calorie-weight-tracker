@@ -1,0 +1,73 @@
+{
+  "weight_prediction": {
+    "30d": {
+      "static": {
+        "mae_kg": 1.091,
+        "rmse_kg": 1.139
+      },
+      "dynamic": {
+        "mae_kg": 1.005,
+        "rmse_kg": 1.055
+      },
+      "calibrated": {
+        "mae_kg": 0.399,
+        "rmse_kg": 0.462
+      }
+    },
+    "90d": {
+      "static": {
+        "mae_kg": 3.511,
+        "rmse_kg": 3.626
+      },
+      "dynamic": {
+        "mae_kg": 2.759,
+        "rmse_kg": 2.894
+      },
+      "calibrated": {
+        "mae_kg": 1.096,
+        "rmse_kg": 1.267
+      }
+    },
+    "180d": {
+      "static": {
+        "mae_kg": 7.638,
+        "rmse_kg": 7.809
+      },
+      "dynamic": {
+        "mae_kg": 4.858,
+        "rmse_kg": 5.087
+      },
+      "calibrated": {
+        "mae_kg": 1.929,
+        "rmse_kg": 2.229
+      }
+    }
+  },
+  "meal_optimizer": {
+    "trials": 60,
+    "lp_mean_calorie_error_pct": 0.85,
+    "greedy_mean_calorie_error_pct": 0.09,
+    "lp_mean_macro_error_pct": 2.85,
+    "greedy_mean_macro_error_pct": 57.48,
+    "lp_balanced_pass_rate_pct": 96.7,
+    "greedy_balanced_pass_rate_pct": 11.7,
+    "lp_p50_solve_ms": 4.97,
+    "lp_p95_solve_ms": 5.43
+  },
+  "cache_latency": {
+    "cold_external_api_ms": {
+      "p50": 261.812,
+      "p95": 308.594
+    },
+    "l2_sqlite_hit_ms": {
+      "p50": 0.409,
+      "p95": 0.829
+    },
+    "l1_memory_hit_ms": {
+      "p50": 0.002,
+      "p95": 0.002
+    },
+    "l1_speedup_vs_cold_p95": 154297.0,
+    "l2_speedup_vs_cold_p95": 372.2
+  }
+}
