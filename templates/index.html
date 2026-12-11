@@ -1,156 +1,202 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Calorie &amp; Weight Tracker — 個人化動態代謝模擬、殘差偏差校正、SciPy HiGHS 兩階段線性規劃自動排餐與 L1/L2 雙層快取營養查詢系統。" />
   <title>Calorie &amp; Weight Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="/static/vendor/chart.umd.min.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <div>
-      <h1>Calorie &amp; Weight Tracker</h1>
-      <p>Dynamic Metabolic Simulation · Residual Calibration · LP Meal Optimizer · Cached Nutrition API</p>
-    </div>
-    <div class="topbar-links">
-      <a class="pill-link" href="/docs" target="_blank" rel="noopener noreferrer">Swagger API Docs (/docs)</a>
-      <a class="pill-link" href="/api/v1/metrics" target="_blank" rel="noopener noreferrer">Live Metrics JSON</a>
+    <div class="topbar-inner">
+      <div class="brand-block">
+        <div class="brand-row">
+          <h1>Calorie &amp; Weight Tracker</h1>
+          <span class="version-tag">v2.1</span>
+        </div>
+        <p class="brand-sub" data-i18n="subtitle">動態代謝體重模擬 · 個人化殘差校正 · Two-Stage LP 智慧排餐 · L1/L2 雙層快取</p>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="langToggleBtn" class="header-btn" aria-label="Switch Language">EN / 繁中</button>
+        <a class="header-link" href="/docs" target="_blank" rel="noopener noreferrer">Swagger /docs</a>
+        <a class="header-link" href="/api/v1/metrics" target="_blank" rel="noopener noreferrer">Metrics JSON</a>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-      <nav class="tabs" style="margin-bottom:0;">
-        <button class="tab-btn active" data-target="tab-predict">1. Weight Prediction</button>
-        <button class="tab-btn" data-target="tab-logs">2. Body Logs &amp; Calibration</button>
-        <button class="tab-btn" data-target="tab-lp">3. LP Meal Optimizer</button>
-        <button class="tab-btn" data-target="tab-food">4. USDA Search &amp; Cache</button>
+    <div class="nav-strip">
+      <nav class="tabs" role="tablist" aria-label="Main modules">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-target="tab-predict" data-i18n="tab_predict">01 體重預測模擬</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-target="tab-logs" data-i18n="tab_logs">02 日誌與殘差校正</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-target="tab-lp" data-i18n="tab_lp">03 LP 智慧排餐</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-target="tab-food" data-i18n="tab_food">04 營養查詢與快取</button>
       </nav>
-      <div id="metricsSummary" class="muted">Loading system metrics...</div>
+      <div id="metricsSummary" class="telemetry-chip">Loading metrics...</div>
     </div>
 
-    <!-- TAB 1: PREDICTION -->
+    <!-- TAB 1: WEIGHT PREDICTION -->
     <section id="tab-predict" class="tab-panel active">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Body Profile &amp; Forecast Parameters</h2>
+      <div class="layout-split">
+        <aside class="card sticky-panel">
+          <div class="card-head">
+            <h2 data-i18n="predict_form_title">身體數據與預測參數</h2>
+            <p class="muted" data-i18n="predict_form_sub">輸入基本資料與每日目標攝取，比較三種代謝模型曲線。</p>
+          </div>
+
+          <div class="preset-bar">
+            <span class="preset-label" data-i18n="presets_label">情境範本</span>
+            <div class="chip-row">
+              <button type="button" class="chip-btn" data-preset="cut" data-i18n="preset_cut">減脂控卡</button>
+              <button type="button" class="chip-btn" data-preset="maintain" data-i18n="preset_maintain">體重維持</button>
+              <button type="button" class="chip-btn" data-preset="bulk" data-i18n="preset_bulk">增肌盈餘</button>
+            </div>
+          </div>
+
           <form id="predictForm" class="form-grid">
-            <div>
-              <label for="height_cm">Height (cm)</label>
+            <div class="field">
+              <label for="height_cm" data-i18n="lbl_height">身高 (cm)</label>
               <input type="number" id="height_cm" value="172" min="51" max="260" step="0.1" required />
             </div>
-            <div>
-              <label for="weight_kg">Weight (kg)</label>
+            <div class="field">
+              <label for="weight_kg" data-i18n="lbl_weight">體重 (kg)</label>
               <input type="number" id="weight_kg" value="75" min="21" max="350" step="0.1" required />
             </div>
-            <div>
-              <label for="age">Age</label>
+            <div class="field">
+              <label for="age" data-i18n="lbl_age">年齡</label>
               <input type="number" id="age" value="22" min="10" max="120" required />
             </div>
-            <div>
-              <label for="gender">Gender</label>
+            <div class="field">
+              <label for="gender" data-i18n="lbl_gender">性別</label>
               <select id="gender">
-                <option value="male">Male</option>
-                <option value="female">Female</option>
+                <option value="male" data-i18n="opt_male">男性</option>
+                <option value="female" data-i18n="opt_female">女性</option>
               </select>
             </div>
-            <div class="form-full">
-              <label for="activity_level">Activity Level</label>
+            <div class="field form-full">
+              <label for="activity_level" data-i18n="lbl_activity">活動程度</label>
               <select id="activity_level">
-                <option value="sedentary">Sedentary (1.2x)</option>
-                <option value="light">Light — 1-3 days/wk (1.375x)</option>
-                <option value="moderate" selected>Moderate — 3-5 days/wk (1.55x)</option>
-                <option value="active">Active — 6-7 days/wk (1.725x)</option>
-                <option value="very_active">Very Active (1.9x)</option>
+                <option value="sedentary" data-i18n="opt_act_sedentary">久坐少動 (1.2x)</option>
+                <option value="light" data-i18n="opt_act_light">輕度活動 — 每週 1–3 天 (1.375x)</option>
+                <option value="moderate" selected data-i18n="opt_act_moderate">中度活動 — 每週 3–5 天 (1.55x)</option>
+                <option value="active" data-i18n="opt_act_active">高度活動 — 每週 6–7 天 (1.725x)</option>
+                <option value="very_active" data-i18n="opt_act_very">極高活動量 (1.9x)</option>
               </select>
             </div>
-            <div>
-              <label for="diet_type">Diet Preference</label>
+            <div class="field">
+              <label for="diet_type" data-i18n="lbl_diet">飲食偏好</label>
               <select id="diet_type">
-                <option value="balanced" selected>Balanced</option>
-                <option value="vegetarian">Vegetarian</option>
-                <option value="lacto_ovo_vegetarian">Lacto-Ovo Veg</option>
-                <option value="meat">High-Meat / Omni</option>
+                <option value="balanced" selected data-i18n="opt_diet_balanced">均衡飲食</option>
+                <option value="vegetarian" data-i18n="opt_diet_veg">全素食</option>
+                <option value="lacto_ovo_vegetarian" data-i18n="opt_diet_ovo">奶蛋素</option>
+                <option value="meat" data-i18n="opt_diet_meat">高肉／葷食</option>
               </select>
             </div>
-            <div>
-              <label for="goal">Goal</label>
+            <div class="field">
+              <label for="goal" data-i18n="lbl_goal">體重目標</label>
               <select id="goal">
-                <option value="lose_fat" selected>Lose Fat</option>
-                <option value="maintain">Maintain</option>
-                <option value="gain_weight">Gain Weight</option>
+                <option value="lose_fat" selected data-i18n="opt_goal_lose">減脂 (-400 kcal)</option>
+                <option value="maintain" data-i18n="opt_goal_maintain">維持體重</option>
+                <option value="gain_weight" data-i18n="opt_goal_gain">增重增肌 (+300 kcal)</option>
               </select>
             </div>
-            <div>
-              <label for="daily_calories">Planned Intake (kcal/day)</label>
+            <div class="field">
+              <label for="daily_calories" data-i18n="lbl_intake">計畫攝取 (kcal/日)</label>
               <input type="number" id="daily_calories" value="1900" min="500" max="10000" required />
             </div>
-            <div>
-              <label for="after_days">Horizon (days)</label>
+            <div class="field">
+              <label for="after_days" data-i18n="lbl_days">模擬天數 (天)</label>
               <input type="number" id="after_days" value="90" min="1" max="365" required />
             </div>
             <div class="form-full checkbox-row">
               <input type="checkbox" id="use_calibration" checked />
-              <label for="use_calibration" style="margin:0;">Apply personalized calibration from Body Logs</label>
+              <label for="use_calibration" data-i18n="lbl_use_cal">自動套用歷史日誌之個人化殘差校正</label>
             </div>
-            <div class="form-full btn-row">
-              <button type="submit" class="btn btn-primary" style="width:100%;">Run Multi-Model Prediction</button>
+            <div class="form-full stack-actions">
+              <button type="submit" id="runPredictBtn" class="btn btn-primary btn-full" data-i18n="btn_run_predict">執行多模型體重預測</button>
+              <div class="btn-split">
+                <button type="button" id="applyTargetCalBtn" class="btn btn-outline" data-i18n="btn_apply_target">套用建議熱量</button>
+                <button type="button" id="jumpToMealPlanBtn" class="btn btn-soft" data-i18n="btn_jump_lp">以此熱量排餐 →</button>
+              </div>
             </div>
           </form>
-        </div>
+        </aside>
 
-        <div>
+        <div class="main-col">
           <div class="card">
-            <h2>Prediction &amp; Model Comparison</h2>
+            <div class="card-head-row">
+              <div>
+                <h2 data-i18n="predict_result_title">多模型預測結果與代謝分析</h2>
+                <p class="muted" id="predictMetaSub" data-i18n="predict_meta_default">靜態線性基準 vs. 逐日動態代謝 vs. 個人化殘差校正</p>
+              </div>
+              <span id="weeklyRateBadge" class="metric-pill">—</span>
+            </div>
+
+            <div id="predictSafetyBanner" class="banner warn" style="display:none;"></div>
             <div id="predictBanner" class="banner" style="display:none;"></div>
+
             <div class="kpi-grid">
               <div class="kpi">
                 <div class="kpi-label">BMI</div>
-                <div class="kpi-val" id="kpiBmi">—</div>
+                <div class="kpi-val mono" id="kpiBmi">—</div>
                 <div class="kpi-sub" id="kpiBmiCat">—</div>
               </div>
               <div class="kpi">
-                <div class="kpi-label">BMR / TDEE</div>
-                <div class="kpi-val" id="kpiTdee">—</div>
+                <div class="kpi-label" data-i18n="kpi_tdee">每日總消耗 TDEE</div>
+                <div class="kpi-val mono" id="kpiTdee">—</div>
                 <div class="kpi-sub" id="kpiBmr">BMR: —</div>
               </div>
-              <div class="kpi">
-                <div class="kpi-label">Dynamic Forecast</div>
-                <div class="kpi-val" id="kpiDynamic">—</div>
-                <div class="kpi-sub" id="kpiStaticSub">Static: —</div>
+              <div class="kpi kpi-emerald">
+                <div class="kpi-label" data-i18n="kpi_dynamic">動態代謝預測</div>
+                <div class="kpi-val mono" id="kpiDynamic">—</div>
+                <div class="kpi-sub" id="kpiStaticSub">—</div>
               </div>
-              <div class="kpi">
-                <div class="kpi-label">Calibrated Forecast</div>
-                <div class="kpi-val" id="kpiCalibrated">—</div>
-                <div class="kpi-sub" id="kpiBiasSub">Bias: —</div>
+              <div class="kpi kpi-cobalt">
+                <div class="kpi-label" data-i18n="kpi_calibrated">個人化校正預測</div>
+                <div class="kpi-val mono" id="kpiCalibrated">—</div>
+                <div class="kpi-sub" id="kpiBiasSub">—</div>
               </div>
             </div>
 
-            <h3>Weight Trajectory: Static vs. Dynamic vs. Calibrated</h3>
+            <div class="chart-header">
+              <h3 data-i18n="chart_traj_title">體重變化趨勢曲線（靜態 vs. 動態代謝 vs. 殘差校正）</h3>
+              <span class="chart-note mono" id="tdeeAdaptNote"></span>
+            </div>
             <div class="chart-box">
               <canvas id="trajectoryChart"></canvas>
             </div>
 
-            <h3>Six Food Groups Recommended Daily Servings</h3>
+            <div class="chart-header">
+              <h3 data-i18n="chart_hpa_title">衛福部六大類食物每日建議份數</h3>
+              <span class="chart-note mono" id="targetCalNote"></span>
+            </div>
             <div class="chart-box-sm">
               <canvas id="foodGroupChart"></canvas>
             </div>
           </div>
 
           <div class="card">
-            <h2>Persisted Prediction History (SQLite)</h2>
+            <div class="card-head-row">
+              <h2 data-i18n="predict_history_title">預測歷史紀錄（SQLite 持久化）</h2>
+              <span class="muted mono" id="predictionCountLabel"></span>
+            </div>
             <div class="table-scroll">
               <table>
                 <thead>
                   <tr>
                     <th>#</th>
-                    <th>H / W</th>
-                    <th>Plan</th>
+                    <th data-i18n="th_hw">身高 / 體重</th>
+                    <th data-i18n="th_plan">攝取計畫</th>
                     <th>BMR / TDEE</th>
-                    <th>Static</th>
-                    <th>Dynamic</th>
-                    <th>Calibrated</th>
+                    <th data-i18n="th_static">靜態</th>
+                    <th data-i18n="th_dynamic">動態</th>
+                    <th data-i18n="th_calibrated">校正</th>
+                    <th data-i18n="th_action">操作</th>
                   </tr>
                 </thead>
                 <tbody id="predictionHistoryBody"></tbody>
@@ -164,47 +210,83 @@
     <!-- TAB 2: BODY LOGS & CALIBRATION -->
     <section id="tab-logs" class="tab-panel">
       <div class="card">
-        <h2>Historical Body Logs &amp; Residual Bias Calibration</h2>
-        <p class="muted">
-          Log daily weights &amp; reported calorie intakes to estimate personal metabolic/reporting offset (cf. Lopes et al., 2016).
-          Or click <strong>Seed 14-Day Demo Logs</strong> to simulate realistic +280 kcal/day dietary under-reporting with scale noise.
-        </p>
+        <div class="card-head-row">
+          <div>
+            <h2 data-i18n="logs_title">歷史體重日誌與個人化殘差偏差校正</h2>
+            <p class="muted" data-i18n="logs_sub">
+              透過每日實測體重與回報攝取，以頭尾平滑與經驗貝氏縮減（Empirical-Bayes Shrinkage）反推隱藏熱量偏差（如飲食低報或個體代謝差異）。
+            </p>
+          </div>
+          <button type="button" id="applyCalAndPredictBtn" class="btn btn-soft" data-i18n="btn_cal_to_predict">套用校正並重新預測 →</button>
+        </div>
+
         <div id="calibrationBanner" class="banner warn"></div>
 
-        <form id="bodyLogForm" class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));">
-          <div>
-            <label for="log_date">Date</label>
+        <div class="calibration-stats" id="calibrationStatsRow">
+          <div class="stat-mini">
+            <span class="stat-label" data-i18n="cal_logs_count">有效日誌天數</span>
+            <strong class="mono" id="calNumLogs">0</strong>
+          </div>
+          <div class="stat-mini">
+            <span class="stat-label" data-i18n="cal_est_bias">校正後偏差估計</span>
+            <strong class="mono" id="calEstBias">0 kcal/d</strong>
+          </div>
+          <div class="stat-mini">
+            <span class="stat-label" data-i18n="cal_raw_bias">原始平均殘差</span>
+            <strong class="mono" id="calRawBias">0 kcal/d</strong>
+          </div>
+          <div class="stat-mini">
+            <span class="stat-label" data-i18n="cal_shrink">縮減信賴權重 w</span>
+            <strong class="mono" id="calShrink">0.000</strong>
+          </div>
+        </div>
+
+        <div id="logAnalysisWrap" class="analysis-chart-wrap" style="display:none;">
+          <div class="chart-header">
+            <h3 data-i18n="logs_chart_title">實測體重 vs. 未校正理論曲線（偏差視覺化）</h3>
+            <span class="chart-note" data-i18n="logs_chart_note">實線高於虛線表示實際攝取高於回報值或個人 TDEE 偏低</span>
+          </div>
+          <div class="chart-box-sm">
+            <canvas id="logAnalysisChart"></canvas>
+          </div>
+        </div>
+
+        <form id="bodyLogForm" class="form-grid form-inline-4">
+          <div class="field">
+            <label for="log_date" data-i18n="lbl_date">日期</label>
             <input type="date" id="log_date" required />
           </div>
-          <div>
-            <label for="log_weight">Observed Weight (kg)</label>
+          <div class="field">
+            <label for="log_weight" data-i18n="lbl_obs_weight">實測體重 (kg)</label>
             <input type="number" id="log_weight" step="0.1" value="74.6" required />
           </div>
-          <div>
-            <label for="log_calories">Reported Calories (kcal)</label>
+          <div class="field">
+            <label for="log_calories" data-i18n="lbl_rep_cal">回報熱量 (kcal)</label>
             <input type="number" id="log_calories" value="1900" required />
           </div>
-          <div>
-            <label for="log_note">Note</label>
-            <input type="text" id="log_note" placeholder="Optional note" />
+          <div class="field">
+            <label for="log_note" data-i18n="lbl_note">備註</label>
+            <input type="text" id="log_note" placeholder="選填備註" />
           </div>
           <div class="form-full btn-row">
-            <button type="submit" class="btn btn-primary">Add / Update Log</button>
-            <button type="button" id="seedDemoBtn" class="btn btn-accent">Seed 14-Day Demo Logs (+280 kcal bias)</button>
-            <button type="button" id="clearLogsBtn" class="btn btn-danger">Clear All Logs</button>
+            <button type="submit" class="btn btn-primary" data-i18n="btn_add_log">新增 / 更新日誌</button>
+            <button type="button" id="seedDemoBtn" class="btn btn-accent" data-i18n="btn_seed_demo">一鍵匯入 14 天模擬日誌 (+280 kcal 偏差)</button>
+            <button type="button" id="clearLogsBtn" class="btn btn-danger-outline" data-i18n="btn_clear_logs">清除全部日誌</button>
           </div>
         </form>
 
-        <h3>Saved Body Logs (SQLite)</h3>
+        <h3 data-i18n="logs_table_title">已儲存體重日誌（SQLite）</h3>
         <div class="table-scroll">
           <table>
             <thead>
               <tr>
-                <th>Date</th>
-                <th>Weight</th>
-                <th>Reported Intake</th>
-                <th>Note</th>
-                <th>Action</th>
+                <th data-i18n="th_date">日期</th>
+                <th data-i18n="th_obs_weight">實測體重</th>
+                <th data-i18n="th_sim_weight">理論未校正</th>
+                <th data-i18n="th_residual">殘差</th>
+                <th data-i18n="th_intake">回報熱量</th>
+                <th data-i18n="th_note">備註</th>
+                <th data-i18n="th_action">操作</th>
               </tr>
             </thead>
             <tbody id="bodyLogsBody"></tbody>
@@ -216,101 +298,193 @@
     <!-- TAB 3: LP MEAL PLANNER -->
     <section id="tab-lp" class="tab-panel">
       <div class="card">
-        <h2>Linear Programming (HiGHS) Daily Meal Optimizer</h2>
-        <p class="muted">
-          Solves a constrained L1 goal-programming LP problem over a curated USDA food catalog to satisfy calorie, macronutrient,
-          food-group diversity, and diet preference constraints, benchmarked against a Greedy baseline.
-        </p>
+        <div class="card-head">
+          <h2 data-i18n="lp_title">Two-Stage LP（SciPy HiGHS）最佳化每日菜單</h2>
+          <p class="muted" data-i18n="lp_sub">
+            以 L1 目標線性規劃在熱量、三大營養素、飲食禁忌與四大食物類別最低份數限制下求得全域最佳解，並與 Greedy 基準即時對照。
+          </p>
+        </div>
 
-        <form id="mealPlanForm" class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));">
-          <div>
-            <label for="lp_target_calories">Target Calories (kcal)</label>
+        <form id="mealPlanForm" class="form-grid form-inline-5">
+          <div class="field">
+            <label for="lp_target_calories" data-i18n="lbl_lp_cal">目標熱量 (kcal)</label>
             <input type="number" id="lp_target_calories" value="2000" min="1000" max="4500" required />
           </div>
-          <div>
-            <label for="lp_diet_type">Diet Preference</label>
+          <div class="field">
+            <label for="lp_diet_type" data-i18n="lbl_diet">飲食偏好</label>
             <select id="lp_diet_type">
-              <option value="balanced" selected>Balanced</option>
-              <option value="vegetarian">Vegetarian</option>
-              <option value="lacto_ovo_vegetarian">Lacto-Ovo Veg</option>
-              <option value="meat">High-Meat / Omni</option>
+              <option value="balanced" selected data-i18n="opt_diet_balanced">均衡飲食</option>
+              <option value="vegetarian" data-i18n="opt_diet_veg">全素食</option>
+              <option value="lacto_ovo_vegetarian" data-i18n="opt_diet_ovo">奶蛋素</option>
+              <option value="meat" data-i18n="opt_diet_meat">高肉／葷食</option>
             </select>
           </div>
-          <div>
-            <label for="lp_goal">Goal</label>
+          <div class="field">
+            <label for="lp_goal" data-i18n="lbl_goal">目標營養配比</label>
             <select id="lp_goal">
-              <option value="lose_fat" selected>Lose Fat (30P/40C/30F)</option>
-              <option value="maintain">Maintain (25P/50C/25F)</option>
-              <option value="gain_weight">Gain Weight (27P/50C/23F)</option>
+              <option value="lose_fat" selected data-i18n="opt_lp_lose">減脂 30P/40C/30F</option>
+              <option value="maintain" data-i18n="opt_lp_maintain">維持 25P/50C/25F</option>
+              <option value="gain_weight" data-i18n="opt_lp_gain">增肌 27P/50C/23F</option>
             </select>
           </div>
-          <div>
-            <label for="lp_min_protein">Min Protein (g, optional)</label>
-            <input type="number" id="lp_min_protein" placeholder="Auto" min="20" max="300" />
+          <div class="field">
+            <label for="lp_min_protein" data-i18n="lbl_min_pro">最低蛋白質 (g，選填)</label>
+            <input type="number" id="lp_min_protein" placeholder="自動計算" min="20" max="300" />
           </div>
-          <div>
-            <label for="lp_max_items">Max Food Items</label>
+          <div class="field">
+            <label for="lp_max_items" data-i18n="lbl_max_items">品項上限</label>
             <input type="number" id="lp_max_items" value="8" min="4" max="15" required />
           </div>
+
+          <div class="form-full exclude-bar">
+            <span class="preset-label" data-i18n="lbl_exclude">排除過敏／忌口食材</span>
+            <div class="chip-row" id="excludeChips">
+              <button type="button" class="chip-btn toggle-chip" data-exclude="Almonds">堅果 Almonds</button>
+              <button type="button" class="chip-btn toggle-chip" data-exclude="Dairy">乳製品 Dairy</button>
+              <button type="button" class="chip-btn toggle-chip" data-exclude="Tofu">豆腐 Tofu</button>
+              <button type="button" class="chip-btn toggle-chip" data-exclude="Beef">牛肉 Beef</button>
+              <button type="button" class="chip-btn toggle-chip" data-exclude="Egg">雞蛋 Egg</button>
+            </div>
+          </div>
+
           <div class="form-full btn-row">
-            <button type="submit" class="btn btn-primary">Solve Optimal Meal Plan (LP)</button>
+            <button type="submit" id="solveLpBtn" class="btn btn-primary" data-i18n="btn_solve_lp">求解最佳每日菜單 (Two-Stage LP)</button>
           </div>
         </form>
 
-        <div id="lpBanner" class="banner" style="display:none; margin-top:14px;"></div>
+        <div id="lpBanner" class="banner" style="display:none; margin-top:16px;"></div>
 
-        <div class="table-scroll" style="margin-top:12px;">
-          <table>
-            <thead>
-              <tr>
-                <th>Food Item</th>
-                <th>Category</th>
-                <th>Portion</th>
-                <th>Calories</th>
-                <th>Protein</th>
-                <th>Carbs</th>
-                <th>Fat</th>
-              </tr>
-            </thead>
-            <tbody id="lpItemsBody"></tbody>
-          </table>
+        <!-- LP vs Greedy Benchmark Comparison -->
+        <div id="lpCompareGrid" class="compare-grid" style="display:none;">
+          <div class="compare-card compare-lp">
+            <div class="compare-head">
+              <span class="compare-title">Two-Stage LP (SciPy HiGHS)</span>
+              <span class="badge badge-hit mono" id="lpSolveTimeBadge">0 ms</span>
+            </div>
+            <div class="compare-metrics">
+              <div>
+                <span class="stat-label" data-i18n="cmp_cal_err">熱量誤差</span>
+                <strong class="mono" id="lpCalErr">—</strong>
+              </div>
+              <div>
+                <span class="stat-label" data-i18n="cmp_macro_err">營養素平均偏差</span>
+                <strong class="mono" id="lpMacroErr">—</strong>
+              </div>
+              <div>
+                <span class="stat-label" data-i18n="cmp_protein">蛋白質達成</span>
+                <strong class="mono" id="lpProVal">—</strong>
+              </div>
+            </div>
+          </div>
+          <div class="compare-card compare-greedy">
+            <div class="compare-head">
+              <span class="compare-title" data-i18n="cmp_greedy_title">Greedy 啟發式基準</span>
+              <span class="badge badge-miss" data-i18n="cmp_baseline">Baseline</span>
+            </div>
+            <div class="compare-metrics">
+              <div>
+                <span class="stat-label" data-i18n="cmp_cal_err">熱量誤差</span>
+                <strong class="mono" id="grCalErr">—</strong>
+              </div>
+              <div>
+                <span class="stat-label" data-i18n="cmp_macro_err">營養素平均偏差</span>
+                <strong class="mono" id="grMacroErr">—</strong>
+              </div>
+              <div>
+                <span class="stat-label" data-i18n="cmp_protein">蛋白質達成</span>
+                <strong class="mono" id="grProVal">—</strong>
+              </div>
+            </div>
+          </div>
         </div>
-        <p id="lpTotalsSummary" style="font-weight:700; margin-top:12px;"></p>
+
+        <div id="lpVisualSplit" class="lp-visual-split" style="display:none;">
+          <div>
+            <h3 data-i18n="lp_slots_title">建議三餐與點心分配</h3>
+            <div id="mealSlotsGrid" class="meal-slots-grid"></div>
+          </div>
+          <div>
+            <h3 data-i18n="lp_macro_chart_title">三大營養素：目標 vs. LP 實測 vs. Greedy</h3>
+            <div class="chart-box-sm">
+              <canvas id="macroCompareChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div id="lpTableWrap" style="display:none;">
+          <h3 data-i18n="lp_table_title">完整食材份量明細</h3>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="th_slot">餐次</th>
+                  <th data-i18n="th_food">食材名稱</th>
+                  <th data-i18n="th_cat">類別</th>
+                  <th data-i18n="th_portion">建議份量</th>
+                  <th data-i18n="th_cal">熱量</th>
+                  <th data-i18n="th_pro">蛋白質</th>
+                  <th data-i18n="th_carb">碳水</th>
+                  <th data-i18n="th_fat">脂肪</th>
+                </tr>
+              </thead>
+              <tbody id="lpItemsBody"></tbody>
+            </table>
+          </div>
+          <p id="lpTotalsSummary" class="totals-bar mono"></p>
+        </div>
       </div>
     </section>
 
-    <!-- TAB 4: USDA SEARCH & CACHE -->
+    <!-- TAB 4: USDA SEARCH & TWO-TIER CACHE -->
     <section id="tab-food" class="tab-panel">
       <div class="card">
-        <h2>USDA Food Nutrition Search (L1 Memory + L2 SQLite Cache)</h2>
-        <p class="muted">
-          Try searching the same keyword twice (e.g., <code>chicken</code>, <code>rice</code>, <code>apple</code>) to observe
-          <code>MISS → L1_HIT</code> latency reduction in real time.
-        </p>
+        <div class="card-head">
+          <h2 data-i18n="food_title">中英雙語營養查詢與 L1 / L2 雙層快取實驗台</h2>
+          <p class="muted" data-i18n="food_sub">
+            支援中英文關鍵字搜尋。連續查詢相同詞彙可即時觀察 <code>MISS → L1_HIT</code> 延遲驟降；點擊「清除 L1 快取」後再次查詢即可驗證 <code>L2_HIT</code> SQLite 回填機制。
+          </p>
+        </div>
 
-        <form id="foodSearchForm" class="btn-row" style="align-items:center; margin-top:8px;">
-          <input type="text" id="foodQuery" placeholder="Enter food keyword (e.g., chicken, rice, apple)" style="max-width:340px;" required />
-          <button type="submit" class="btn btn-primary">Search</button>
-          <span id="cacheStatusBadge" class="badge"></span>
+        <form id="foodSearchForm" class="search-bar-row">
+          <input type="text" id="foodQuery" placeholder="輸入中英文食材（如：雞胸肉、鮭魚、糙米、chicken、apple）" required />
+          <button type="submit" class="btn btn-primary" data-i18n="btn_search">查詢營養</button>
+          <button type="button" id="flushL1Btn" class="btn btn-outline" data-i18n="btn_flush_l1">清除 L1（測 L2 命中）</button>
         </form>
+
+        <div class="preset-bar" style="margin-top:12px;">
+          <span class="preset-label" data-i18n="quick_search_label">熱門查詢</span>
+          <div class="chip-row" id="quickSearchChips">
+            <button type="button" class="chip-btn" data-q="雞胸肉">雞胸肉</button>
+            <button type="button" class="chip-btn" data-q="鮭魚">鮭魚</button>
+            <button type="button" class="chip-btn" data-q="糙米">糙米</button>
+            <button type="button" class="chip-btn" data-q="地瓜">地瓜</button>
+            <button type="button" class="chip-btn" data-q="酪梨">酪梨</button>
+            <button type="button" class="chip-btn" data-q="chicken">chicken</button>
+            <button type="button" class="chip-btn" data-q="apple">apple</button>
+          </div>
+        </div>
+
+        <div id="cacheTelemetryBar" class="cache-strip" style="display:none;">
+          <span id="cacheStatusBadge" class="badge"></span>
+          <span id="cacheLatencyText" class="mono muted"></span>
+          <span id="cacheSourceText" class="muted"></span>
+        </div>
 
         <div id="foodBanner" class="banner" style="display:none; margin-top:12px;"></div>
 
-        <div id="foodSelectWrap" class="btn-row" style="display:none; align-items:center;">
-          <select id="foodSelect" style="max-width:460px;"></select>
-          <button type="button" id="saveFoodBtn" class="btn btn-accent">Save to History</button>
-        </div>
+        <div id="foodResultsGrid" class="food-cards-grid"></div>
 
-        <h3>Saved Food Search History (SQLite)</h3>
+        <h3 data-i18n="food_history_title">已收藏食物查詢紀錄（SQLite）</h3>
         <div class="table-scroll">
           <table>
             <thead>
               <tr>
                 <th>#</th>
-                <th>Keyword</th>
-                <th>Food Name</th>
-                <th>Calories</th>
-                <th>Source</th>
+                <th data-i18n="th_kw">關鍵字</th>
+                <th data-i18n="th_food">食材名稱</th>
+                <th data-i18n="th_cal">熱量</th>
+                <th data-i18n="th_source">資料來源</th>
+                <th data-i18n="th_action">操作</th>
               </tr>
             </thead>
             <tbody id="foodHistoryBody"></tbody>
@@ -319,15 +493,16 @@
       </div>
     </section>
 
-    <footer class="card footer-ref">
-      <strong>References:</strong>
-      1) Taiwan HPA <a href="https://www.hpa.gov.tw/Pages/Detail.aspx?nodeid=544&pid=728" target="_blank" rel="noopener noreferrer">Daily Dietary Guidelines</a> ·
+    <footer class="footer-ref">
+      <strong data-i18n="ref_label">參考文獻：</strong>
+      1) 衛生福利部國民健康署 <a href="https://www.hpa.gov.tw/Pages/Detail.aspx?nodeid=544&pid=728" target="_blank" rel="noopener noreferrer">每日飲食指南</a> ·
       2) Lopes et al. (2016), <em>EJCN</em> — <a href="https://www.nature.com/articles/ejcn201685" target="_blank" rel="noopener noreferrer">Energy Intake Misreporting vs. DLW</a> ·
       3) Hall et al. (2011), <em>The Lancet</em> — Quantification of dynamic human body-weight regulation ·
       4) USDA <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener noreferrer">FoodData Central API</a>
     </footer>
   </main>
 
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
   <script src="/static/app.js"></script>
 </body>
 </html>

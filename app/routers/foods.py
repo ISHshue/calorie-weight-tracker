@@ -1,18 +1,18 @@
 """Food nutrition lookup (cached USDA + local catalog) and persisted food history."""
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import FoodSearchRecord
+from app.repositories.tracker_repos import FoodHistoryRepository
 from app.schemas import (
     FoodHistoryCreate,
     FoodHistoryOut,
     FoodSearchRequest,
     FoodSearchResponse,
 )
-from app.services.nutrition import search_food_with_cache
+from app.services.cache import food_cache
+from app.services.nutrition import default_nutrition_service
 
 router = APIRouter(prefix="/api/v1/foods", tags=["Food Nutrition & Cache"])
 
@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api/v1/foods", tags=["Food Nutrition & Cache"])
 @router.post("/search", response_model=FoodSearchResponse)
 def search_food(payload: FoodSearchRequest, db: Session = Depends(get_db)):
     """Search food calories/macros with L1 memory + L2 SQLite caching."""
-    result = search_food_with_cache(db, payload.food_name)
+    result = default_nutrition_service.search(db, payload.food_name)
     if not result["items"]:
         raise HTTPException(
             status_code=404,
@@ -29,29 +29,33 @@ def search_food(payload: FoodSearchRequest, db: Session = Depends(get_db)):
     return result
 
 
+@router.post("/cache/clear-l1")
+def clear_l1_cache():
+    """Flush in-memory L1 LRU cache while keeping L2 SQLite entries intact."""
+    food_cache.clear_l1()
+    return {"status": "cleared", "cache": food_cache.stats()}
+
+
 @router.get("/history", response_model=list[FoodHistoryOut])
 def get_food_history(limit: int = 30, db: Session = Depends(get_db)):
     """List saved food selections."""
-    safe_limit = max(1, min(limit, 100))
-    return (
-        db.query(FoodSearchRecord)
-        .order_by(desc(FoodSearchRecord.id))
-        .limit(safe_limit)
-        .all()
-    )
+    return FoodHistoryRepository(db).list_recent(limit=limit)
 
 
 @router.post("/history", response_model=FoodHistoryOut, status_code=201)
 def add_food_history(payload: FoodHistoryCreate, db: Session = Depends(get_db)):
     """Save a selected food item into persisted search history."""
-    row = FoodSearchRecord(
+    return FoodHistoryRepository(db).create_entry(
         keyword=payload.keyword,
         food_name=payload.food_name,
         calories_kcal=payload.calories_kcal,
         unit=payload.unit,
         source=payload.source,
     )
-    db.add(row)
-    db.commit()
-    db.refresh(row)
-    return row
+
+
+@router.delete("/history/{record_id}", status_code=204)
+def delete_food_history(record_id: int, db: Session = Depends(get_db)):
+    """Delete a saved food history entry by ID."""
+    if not FoodHistoryRepository(db).delete_by_id(record_id):
+        raise HTTPException(status_code=404, detail="Food history record not found")

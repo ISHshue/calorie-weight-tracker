@@ -5,8 +5,14 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
-from app.models import BodyLog, FoodCacheEntry, FoodSearchRecord, PredictionRecord
+from app.repositories.tracker_repos import (
+    BodyLogRepository,
+    FoodCacheRepository,
+    FoodHistoryRepository,
+    PredictionRepository,
+)
 from app.services.cache import food_cache
+from app.services.meal_planner import default_food_catalog
 
 router = APIRouter(prefix="/api/v1", tags=["System & Telemetry"])
 
@@ -20,18 +26,22 @@ def health_check():
         "usda_api_configured": bool(
             settings.USDA_API_KEY and settings.USDA_API_KEY != "YOUR_FDC_API_KEY"
         ),
+        "catalog_size": len(default_food_catalog),
     }
 
 
 @router.get("/metrics")
 def get_metrics(db: Session = Depends(get_db)):
-    """Return L1/L2 cache telemetry and persisted table row counts."""
+    """Return L1/L2 cache telemetry, request latency stats, and persisted table row counts."""
+    from app.main import request_telemetry
+
     return {
         "cache": food_cache.stats(),
+        "requests": request_telemetry.snapshot(),
         "database": {
-            "body_logs_count": db.query(BodyLog).count(),
-            "predictions_count": db.query(PredictionRecord).count(),
-            "food_history_count": db.query(FoodSearchRecord).count(),
-            "l2_cache_entries_count": db.query(FoodCacheEntry).count(),
+            "body_logs_count": BodyLogRepository(db).count(),
+            "predictions_count": PredictionRepository(db).count(),
+            "food_history_count": FoodHistoryRepository(db).count(),
+            "l2_cache_entries_count": FoodCacheRepository(db).count(),
         },
     }

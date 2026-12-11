@@ -115,4 +115,65 @@ def test_calibration_requires_minimum_logs():
     )
     assert res["calibration"]["applied"] is False
     assert res["calibrated_predicted_weight"] is None
+    assert res["calibrated_target_calories"] is None
     assert calculate_bmi(75.0, 172.0) == pytest.approx(res["bmi"], abs=0.02)
+
+
+def test_prediction_safety_warning_and_calibrated_target():
+    # Extreme deficit should emit safety warning
+    extreme = run_weight_prediction(
+        height_cm=175.0,
+        weight_kg=80.0,
+        age=24,
+        gender="male",
+        activity_level="active",
+        goal="lose_fat",
+        daily_calories=1100.0,
+        after_days=30,
+    )
+    assert extreme["safety_warning"] is not None
+    assert extreme["daily_energy_balance_kcal"] < -1000.0
+
+    # Moderate deficit with positive hidden bias adjusts calibrated target downward
+    start = date(2026, 2, 1)
+    true_w, _ = predict_dynamic_daily(75.0, 172.0, 22, "male", "moderate", 1900.0, 14, calorie_bias_kcal=260.0)
+    logs = [
+        HistoricalLogPoint(start + timedelta(days=i), true_w[i], 1900.0)
+        for i in range(15)
+    ]
+    normal = run_weight_prediction(
+        height_cm=172.0,
+        weight_kg=75.0,
+        age=22,
+        gender="male",
+        activity_level="moderate",
+        goal="lose_fat",
+        daily_calories=2100.0,
+        after_days=60,
+        historical_logs=logs,
+    )
+    assert normal["safety_warning"] is None
+    assert normal["calibrated_target_calories"] is not None
+    assert normal["calibrated_target_calories"] < normal["target_calories"]
+
+
+def test_log_analysis_and_domain_value_objects():
+    from app.domain.entities import MacroNutrients, UserProfile
+    from app.services.prediction import default_calibrator
+
+    profile = UserProfile(height_cm=172.0, weight_kg=75.0, age=22, gender="male", activity_level="moderate")
+    start = date(2026, 3, 1)
+    logs = [
+        HistoricalLogPoint(start + timedelta(days=i), 75.0 - 0.02 * i, 1900.0)
+        for i in range(7)
+    ]
+    analysis = default_calibrator.analyze_logs(profile=profile, logs=logs)
+    assert analysis["calibration"]["applied"] is True
+    assert len(analysis["points"]) == 7
+    assert analysis["points"][0]["residual_kg"] == 0.0
+    assert analysis["points"][-1]["residual_kg"] > 0.0
+
+    m = (MacroNutrients(protein_g=20, carbs_g=30, fat_g=10) * 2) + MacroNutrients(protein_g=10, carbs_g=0, fat_g=5)
+    assert m.protein_g == 50.0
+    assert m.carbs_g == 60.0
+    assert m.fat_g == 25.0

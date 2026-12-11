@@ -14,7 +14,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 class Settings:
     APP_TITLE: str = "Calorie & Weight Tracker API"
-    APP_VERSION: str = "2.0.0"
+    APP_VERSION: str = "2.1.0"
     USDA_API_KEY: str = os.environ.get("USDA_API_KEY", "")
     USDA_API_URL: str = "https://api.nal.usda.gov/fdc/v1/foods/search"
     USDA_TIMEOUT_SECONDS: float = float(os.environ.get("USDA_TIMEOUT_SECONDS", "5.0"))

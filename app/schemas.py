@@ -51,10 +51,15 @@ class PredictResponse(BaseModel):
     bmr: float
     tdee: float
     target_calories: float
+    calibrated_target_calories: float | None = None
+    daily_energy_balance_kcal: float = 0.0
     static_predicted_weight: float
     dynamic_predicted_weight: float
     calibrated_predicted_weight: float | None
     weight_delta_dynamic: float
+    weekly_rate_dynamic_kg: float = 0.0
+    weekly_rate_kg: float = 0.0
+    safety_warning: str | None = None
     suggestion: str
     food_group_servings: dict[str, float]
     calibration: CalibrationSummary
@@ -102,6 +107,19 @@ class BodyLogOut(BaseModel):
     created_at: datetime
 
 
+class LogAnalysisPoint(BaseModel):
+    log_date: date
+    observed_weight_kg: float
+    simulated_weight_kg: float
+    daily_calories: float
+    residual_kg: float
+
+
+class LogAnalysisResponse(BaseModel):
+    calibration: CalibrationSummary
+    points: list[LogAnalysisPoint]
+
+
 class DemoSeedRequest(BaseModel):
     height_cm: float = Field(default=172.0, gt=50, le=260)
     start_weight_kg: float = Field(default=75.0, gt=20, le=350)
@@ -124,6 +142,8 @@ class FoodSearchRequest(BaseModel):
 
 class FoodItem(BaseModel):
     description: str
+    name_zh: str | None = None
+    category: str | None = None
     calories_kcal: float
     protein_g: float | None = None
     carbs_g: float | None = None
@@ -165,11 +185,14 @@ class MealPlanRequest(BaseModel):
     goal: GoalType = "lose_fat"
     min_protein_g: float | None = Field(default=None, ge=20, le=300)
     max_items: int = Field(default=8, ge=4, le=15)
+    exclude_foods: list[str] = Field(default_factory=list, max_length=20)
 
 
 class MealPlanItem(BaseModel):
     name: str
+    name_zh: str | None = None
     category: str
+    meal_slot: str = "Lunch"
     servings_100g: float
     grams: float
     calories_kcal: float
@@ -185,7 +208,16 @@ class MacroSummary(BaseModel):
     fat_g: float
     calorie_error_pct: float
     protein_target_g: float
+    carbs_target_g: float | None = None
+    fat_target_g: float | None = None
+    mean_macro_error_pct: float | None = None
     protein_met: bool
+
+
+class MacroTargets(BaseModel):
+    protein_g: float
+    carbs_g: float
+    fat_g: float
 
 
 class MealPlanResponse(BaseModel):
@@ -195,6 +227,7 @@ class MealPlanResponse(BaseModel):
     target_calories: float
     diet_type: str
     goal: str
+    macro_targets: MacroTargets | None = None
     items: list[MealPlanItem]
     totals: MacroSummary
     greedy_baseline: MacroSummary

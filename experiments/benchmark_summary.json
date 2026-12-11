@@ -45,29 +45,29 @@
   },
   "meal_optimizer": {
     "trials": 60,
-    "lp_mean_calorie_error_pct": 0.85,
+    "lp_mean_calorie_error_pct": 0.06,
     "greedy_mean_calorie_error_pct": 0.09,
-    "lp_mean_macro_error_pct": 2.85,
+    "lp_mean_macro_error_pct": 3.28,
     "greedy_mean_macro_error_pct": 57.48,
-    "lp_balanced_pass_rate_pct": 96.7,
+    "lp_balanced_pass_rate_pct": 100.0,
     "greedy_balanced_pass_rate_pct": 11.7,
-    "lp_p50_solve_ms": 4.97,
-    "lp_p95_solve_ms": 5.43
+    "lp_p50_solve_ms": 5.55,
+    "lp_p95_solve_ms": 5.87
   },
   "cache_latency": {
     "cold_external_api_ms": {
-      "p50": 261.812,
-      "p95": 308.594
+      "p50": 265.553,
+      "p95": 306.155
     },
     "l2_sqlite_hit_ms": {
-      "p50": 0.409,
-      "p95": 0.829
+      "p50": 0.463,
+      "p95": 0.59
     },
     "l1_memory_hit_ms": {
-      "p50": 0.002,
-      "p95": 0.002
+      "p50": 0.006,
+      "p95": 0.007
     },
-    "l1_speedup_vs_cold_p95": 154297.0,
-    "l2_speedup_vs_cold_p95": 372.2
+    "l1_speedup_vs_cold_p95": 43736.4,
+    "l2_speedup_vs_cold_p95": 518.9
   }
 }
