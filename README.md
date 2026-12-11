@@ -14,7 +14,7 @@
 - **逐日動態代謝模擬與個人化殘差校正**：以 `StaticLinearModel`、`DynamicMetabolicModel` 與 `CalibratedDynamicModel` 多型實作三種體重預測曲線，搭配 `ResidualBiasCalibrator`（Empirical-Bayes 縮減權重）估算個人隱藏熱量偏差，提供安全赤字警示、校正建議熱量與 `/api/v1/logs/analysis` 觀察值對照分析。
 - **兩階段線性規劃（Two-Stage LP）自動排餐**：透過 SciPy HiGHS 求解 L1 目標規劃，修正高熱量密度食材剪枝並加入 Stage 2 食物類別覆蓋與容量保護，支援飲食禁忌、**中英文食材排除（`exclude_foods`）** 與 **早／午／晚／點心（`meal_slot`）** 分配，多約束通過率達 **100.0%**（平均熱量誤差 **0.06%**）。
 - **雙語營養查詢與執行緒安全雙層 TTL 快取（L1 RAM LRU + L2 SQLite）**：支援中英文與別名關鍵字搜尋（如 `chicken`、`雞胸肉`、`地瓜`、`鮭魚`）及相關度排序，支援即時清除 L1 觀察 `MISS → L2_HIT → L1_HIT` 加速效果與防禦性複製。
-- **自動化測試、效能基準與容器化**：包含 **53 項 `pytest` 單元、OOP 與整合測試**、SQLite WAL 模式、請求耗時遙測、GitHub Actions CI、Dockerfile 與功能展示短影音。
+- **自動化測試、效能基準與容器化**：包含 **53 項 `pytest` 單元、OOP 與整合測試**、SQLite WAL 模式、請求耗時遙測、GitHub Actions CI、Dockerfile 與功能展示短影音（[`docs/demo_short.mp4`](docs/demo_short.mp4)）。
 
 ---
 
@@ -289,7 +289,7 @@ docker build -t calorie-weight-tracker .
 docker run -p 8000:8000 calorie-weight-tracker
 ```
 
-### 執行測試與基準實驗
+### 執行測試、基準實驗與短影音生成
 
 ```bash
 # 執行全部 53 項單元、OOP 與整合測試
@@ -297,6 +297,9 @@ pytest -v
 
 # 重現實驗數據與圖表
 python experiments/run_benchmarks.py
+
+# 重新產出 9:16 功能展示短影音（1080x1920 MP4）
+python scripts/generate_demo_video.py
 ```
 
 ---
@@ -319,8 +322,10 @@ calorie-weight-tracker/
 ├── templates/index.html         # 繁中／英文雙語前端儀表板
 ├── static/                      # app.js、styles.css 與本地封裝 Chart.js (vendor/)
 ├── experiments/                 # 基準實驗腳本與輸出 JSON
+├── scripts/                     # 9:16 功能展示短影音自動化生成腳本
 ├── tests/                       # 53 項 pytest 單元、OOP 與整合測試
 ├── docs/
+│   ├── demo_short.mp4           # 9:16 功能介紹短影音 (1080x1920, 38s)
 │   ├── figures/                 # 實驗對比圖表
 │   ├── 專題海報.pdf
 │   └── 專題簡報.pdf
